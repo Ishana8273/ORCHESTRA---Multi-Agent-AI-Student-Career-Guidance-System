@@ -1,0 +1,22 @@
+node_modules/
+.next/
+data/
+*.tsbuildinfo
+out/
+.env
+.env.*
+!.env.example
+npm-debug.log*
+.DS_Store
+*.log
+coverage/
+.vite/
+.turbo/
+
+# UiPath Studio generated caches and per-user artifacts
+automation/uipath/**/.local/
+automation/uipath/**/.objects/
+automation/uipath/**/.settings/
+automation/uipath/**/.tmh/
+**/~*
+

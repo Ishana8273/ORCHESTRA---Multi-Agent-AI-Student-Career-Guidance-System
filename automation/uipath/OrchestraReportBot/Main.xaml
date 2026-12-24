@@ -1,0 +1,104 @@
+<Activity mc:Ignorable="sap sap2010" x:Class="Main" VisualBasic.Settings="{x:Null}" sap2010:WorkflowViewState.IdRef="Main_1" xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:s="clr-namespace:System;assembly=System.Private.CoreLib" xmlns:sap="http://schemas.microsoft.com/netfx/2009/xaml/activities/presentation" xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation" xmlns:scg="clr-namespace:System.Collections.Generic;assembly=System.Private.CoreLib" xmlns:sco="clr-namespace:System.Collections.ObjectModel;assembly=System.Private.CoreLib" xmlns:sd="clr-namespace:System.Data;assembly=System.Data.Common" xmlns:ui="http://schemas.uipath.com/workflow/activities" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <TextExpression.NamespacesForImplementation>
+    <sco:Collection x:TypeArguments="x:String">
+      <x:String>GlobalConstantsNamespace</x:String>
+      <x:String>GlobalVariablesNamespace</x:String>
+      <x:String>Microsoft.VisualBasic</x:String>
+      <x:String>System</x:String>
+      <x:String>System.Activities</x:String>
+      <x:String>System.Activities.Statements</x:String>
+      <x:String>System.Collections.Generic</x:String>
+      <x:String>System.Collections.ObjectModel</x:String>
+      <x:String>System.ComponentModel</x:String>
+      <x:String>System.Data</x:String>
+      <x:String>System.IO</x:String>
+      <x:String>System.Linq</x:String>
+      <x:String>System.Xml.Serialization</x:String>
+      <x:String>UiPath.Core</x:String>
+      <x:String>UiPath.Core.Activities</x:String>
+      <x:String>UiPath.Excel.Activities</x:String>
+    </sco:Collection>
+  </TextExpression.NamespacesForImplementation>
+  <TextExpression.ReferencesForImplementation>
+    <sco:Collection x:TypeArguments="AssemblyReference">
+      <AssemblyReference>Microsoft.VisualBasic</AssemblyReference>
+      <AssemblyReference>System</AssemblyReference>
+      <AssemblyReference>System.Activities</AssemblyReference>
+      <AssemblyReference>System.Data</AssemblyReference>
+      <AssemblyReference>System.Net.Http</AssemblyReference>
+      <AssemblyReference>Microsoft.VisualBasic.Core</AssemblyReference>
+      <AssemblyReference>System.Data.Common</AssemblyReference>
+      <AssemblyReference>System.Private.CoreLib</AssemblyReference>
+      <AssemblyReference>UiPath.Excel.Activities</AssemblyReference>
+      <AssemblyReference>UiPath.System.Activities</AssemblyReference>
+      <AssemblyReference>UiPath.Workflow</AssemblyReference>
+      <AssemblyReference>System.Linq</AssemblyReference>
+      <AssemblyReference>System.ObjectModel</AssemblyReference>
+      <AssemblyReference>System.ComponentModel.TypeConverter</AssemblyReference>
+    </sco:Collection>
+  </TextExpression.ReferencesForImplementation>
+  <Sequence DisplayName="ORCHESTRA career plan reporting" sap:VirtualizedContainerService.HintSize="451.2,1568" sap2010:WorkflowViewState.IdRef="Sequence_1">
+    <Sequence.Variables>
+      <Variable x:TypeArguments="sd:DataTable" Name="reportData" />
+      <Variable x:TypeArguments="sd:DataTable" Name="verifiedData" />
+      <Variable x:TypeArguments="x:String" Name="reportPath" />
+    </Sequence.Variables>
+    <sap:WorkflowViewStateService.ViewState>
+      <scg:Dictionary x:TypeArguments="x:String, x:Object">
+        <x:Boolean x:Key="IsExpanded">True</x:Boolean>
+      </scg:Dictionary>
+    </sap:WorkflowViewStateService.ViewState>
+    <TryCatch DisplayName="Export, verify, and log" sap:VirtualizedContainerService.HintSize="451.2,1544.8" sap2010:WorkflowViewState.IdRef="TryCatch_1">
+      <TryCatch.Try>
+        <Sequence DisplayName="Try" sap:VirtualizedContainerService.HintSize="449.6,965.6" sap2010:WorkflowViewState.IdRef="Sequence_2">
+          <sap:WorkflowViewStateService.ViewState>
+            <scg:Dictionary x:TypeArguments="x:String, x:Object">
+              <x:Boolean x:Key="IsExpanded">True</x:Boolean>
+            </scg:Dictionary>
+          </sap:WorkflowViewStateService.ViewState>
+          <ui:InvokeCode ContinueOnError="{x:Null}" Code="Dim baseUrl As String = Environment.GetEnvironmentVariable(&quot;ORCHESTRA_BASE_URL&quot;)&#xD;&#xA;If String.IsNullOrWhiteSpace(baseUrl) Then baseUrl = &quot;http://localhost:3000&quot;&#xD;&#xA;Dim endpoint As String = baseUrl.TrimEnd(&quot;/&quot;c) &amp; &quot;/api/automation/export&quot;&#xD;&#xA;Using client As New System.Net.Http.HttpClient()&#xD;&#xA;    client.Timeout = TimeSpan.FromSeconds(20)&#xD;&#xA;    For attempt As Integer = 1 To 3&#xD;&#xA;        Try&#xD;&#xA;            Using body As New System.Net.Http.StringContent(&quot;{}&quot;, System.Text.Encoding.UTF8, &quot;application/json&quot;)&#xD;&#xA;                Using response = client.PostAsync(endpoint, body).GetAwaiter().GetResult()&#xD;&#xA;                    Dim status As Integer = CInt(response.StatusCode)&#xD;&#xA;                    If status = 404 Then&#xD;&#xA;                        Throw New InvalidOperationException(&quot;No export found at &quot; &amp; endpoint &amp; &quot;. Check the app port, saved runs and storage mode.&quot;)&#xD;&#xA;                    End If&#xD;&#xA;                    If status = 429 OrElse status &gt;= 500 Then&#xD;&#xA;                        Throw New System.Net.Http.HttpRequestException(&quot;ORCHESTRA export returned HTTP &quot; &amp; status.ToString())&#xD;&#xA;                    End If&#xD;&#xA;                    If Not response.IsSuccessStatusCode Then&#xD;&#xA;                        Throw New InvalidOperationException(&quot;ORCHESTRA export returned HTTP &quot; &amp; status.ToString())&#xD;&#xA;                    End If&#xD;&#xA;                    If response.Content.Headers.ContentType Is Nothing OrElse response.Content.Headers.ContentType.MediaType &lt;&gt; &quot;text/csv&quot; Then&#xD;&#xA;                        Throw New InvalidOperationException(&quot;Expected a CSV response from ORCHESTRA.&quot;)&#xD;&#xA;                    End If&#xD;&#xA;                    Dim csv As String = response.Content.ReadAsStringAsync().GetAwaiter().GetResult().TrimStart(ChrW(&amp;HFEFF))&#xD;&#xA;                    Using reader As New Microsoft.VisualBasic.FileIO.TextFieldParser(New System.IO.StringReader(csv))&#xD;&#xA;                        reader.SetDelimiters(&quot;,&quot;)&#xD;&#xA;                        reader.HasFieldsEnclosedInQuotes = True&#xD;&#xA;                        reader.TrimWhiteSpace = False&#xD;&#xA;                        Dim headers = reader.ReadFields()&#xD;&#xA;                        If headers Is Nothing OrElse Array.IndexOf(headers, &quot;Run ID&quot;) &lt; 0 OrElse Array.IndexOf(headers, &quot;Candidate&quot;) &lt; 0 OrElse Array.IndexOf(headers, &quot;Target Role&quot;) &lt; 0 Then&#xD;&#xA;                            Throw New InvalidOperationException(&quot;Required ORCHESTRA report columns are missing.&quot;)&#xD;&#xA;                        End If&#xD;&#xA;                        Dim report As New System.Data.DataTable()&#xD;&#xA;                        For Each header As String In headers&#xD;&#xA;                            report.Columns.Add(header, GetType(String))&#xD;&#xA;                        Next&#xD;&#xA;                        While Not reader.EndOfData&#xD;&#xA;                            Dim fields = reader.ReadFields()&#xD;&#xA;                            If fields.Length &lt;&gt; headers.Length OrElse String.IsNullOrWhiteSpace(fields(Array.IndexOf(headers, &quot;Run ID&quot;))) Then&#xD;&#xA;                                Throw New InvalidOperationException(&quot;Invalid ORCHESTRA report row.&quot;)&#xD;&#xA;                            End If&#xD;&#xA;                            report.Rows.Add(fields)&#xD;&#xA;                        End While&#xD;&#xA;                        If report.Rows.Count = 0 Then&#xD;&#xA;                            Throw New InvalidOperationException(&quot;The CSV contains no career plan rows.&quot;)&#xD;&#xA;                        End If&#xD;&#xA;                        reportData = report&#xD;&#xA;                    End Using&#xD;&#xA;                End Using&#xD;&#xA;            End Using&#xD;&#xA;            Exit For&#xD;&#xA;        Catch ex As System.Net.Http.HttpRequestException When attempt &lt; 3&#xD;&#xA;            System.Threading.Thread.Sleep(TimeSpan.FromSeconds(attempt))&#xD;&#xA;        Catch ex As OperationCanceledException When attempt &lt; 3&#xD;&#xA;            System.Threading.Thread.Sleep(TimeSpan.FromSeconds(attempt))&#xD;&#xA;        End Try&#xD;&#xA;    Next&#xD;&#xA;End Using&#xD;&#xA;Dim folder = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), &quot;ORCHESTRA-Reports&quot;)&#xD;&#xA;System.IO.Directory.CreateDirectory(folder)&#xD;&#xA;reportPath = System.IO.Path.Combine(folder, &quot;Career-Plans-&quot; &amp; DateTime.UtcNow.ToString(&quot;yyyyMMdd-HHmmss&quot;) &amp; &quot;-&quot; &amp; Guid.NewGuid().ToString(&quot;N&quot;) &amp; &quot;.xlsx&quot;)" DisplayName="Request and validate ORCHESTRA CSV" sap:VirtualizedContainerService.HintSize="416,196.8" sap2010:WorkflowViewState.IdRef="InvokeCode_1">
+            <ui:InvokeCode.Arguments>
+              <OutArgument x:TypeArguments="sd:DataTable" x:Key="reportData">[reportData]</OutArgument>
+              <OutArgument x:TypeArguments="x:String" x:Key="reportPath">[reportPath]</OutArgument>
+            </ui:InvokeCode.Arguments>
+          </ui:InvokeCode>
+          <ui:WriteRange AddHeaders="True" DataTable="[reportData]" DisplayName="Write Excel report" sap:VirtualizedContainerService.HintSize="416,148" sap2010:WorkflowViewState.IdRef="WriteRange_1" SheetName="Career Plans" StartingCell="A1" WorkbookPath="[reportPath]" />
+          <ui:ReadRange AddHeaders="True" DataTable="[verifiedData]" DisplayName="Read Excel report back" sap:VirtualizedContainerService.HintSize="416,120" sap2010:WorkflowViewState.IdRef="ReadRange_1" SheetName="Career Plans" WorkbookPath="[reportPath]">
+            <ui:ReadRange.Range>
+              <InArgument x:TypeArguments="x:String">
+                <Literal x:TypeArguments="x:String" Value="" />
+              </InArgument>
+            </ui:ReadRange.Range>
+          </ui:ReadRange>
+          <If Condition="[verifiedData.Rows.Count &lt;&gt; reportData.Rows.Count OrElse verifiedData.Columns.Count &lt;&gt; reportData.Columns.Count]" sap:VirtualizedContainerService.HintSize="416,275.2" sap2010:WorkflowViewState.IdRef="If_1">
+            <If.Then>
+              <Throw Exception="[New InvalidOperationException(&quot;Excel row or column count did not match the CSV.&quot;)]" sap:VirtualizedContainerService.HintSize="334.4,90.4" sap2010:WorkflowViewState.IdRef="Throw_1" />
+            </If.Then>
+          </If>
+          <ui:LogMessage sap:VirtualizedContainerService.HintSize="416,165.6" sap2010:WorkflowViewState.IdRef="LogMessage_2" Level="Info" Message="[&quot;Verified &quot; &amp; verifiedData.Rows.Count.ToString() &amp; &quot; career plan(s) in &quot; &amp; reportPath]" />
+        </Sequence>
+      </TryCatch.Try>
+      <TryCatch.Catches>
+        <Catch x:TypeArguments="s:Exception" sap2010:WorkflowViewState.IdRef="Catch`1_1">
+          <ActivityAction x:TypeArguments="s:Exception">
+            <ActivityAction.Argument>
+              <DelegateInArgument x:TypeArguments="s:Exception" Name="failure" />
+            </ActivityAction.Argument>
+            <Sequence DisplayName="Catch" sap:VirtualizedContainerService.HintSize="449.6,282.4" sap2010:WorkflowViewState.IdRef="Sequence_3">
+              <sap:WorkflowViewStateService.ViewState>
+                <scg:Dictionary x:TypeArguments="x:String, x:Object">
+                  <x:Boolean x:Key="IsExpanded">True</x:Boolean>
+                </scg:Dictionary>
+              </sap:WorkflowViewStateService.ViewState>
+              <ui:LogMessage sap:VirtualizedContainerService.HintSize="416,174.4" sap2010:WorkflowViewState.IdRef="LogMessage_3" Level="Error" Message="[failure.GetBaseException().Message]" />
+              <Rethrow sap:VirtualizedContainerService.HintSize="416,48" sap2010:WorkflowViewState.IdRef="Rethrow_1" />
+            </Sequence>
+          </ActivityAction>
+        </Catch>
+      </TryCatch.Catches>
+      <TryCatch.Finally>
+        <ui:LogMessage sap:VirtualizedContainerService.HintSize="449.6,142.4" sap2010:WorkflowViewState.IdRef="LogMessage_1" Level="Info" Message="[&quot;ORCHESTRA reporting run finished.&quot;]" />
+      </TryCatch.Finally>
+    </TryCatch>
+  </Sequence>
+</Activity>
