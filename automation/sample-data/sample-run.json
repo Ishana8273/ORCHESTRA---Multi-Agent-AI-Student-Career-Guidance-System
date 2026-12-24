@@ -1,0 +1,24 @@
+{
+  "id": "sample-run-id",
+  "createdAt": "2026-11-22T10:00:00.000Z",
+  "input": {
+    "name": "Demo Candidate",
+    "currentRole": "Student",
+    "targetRole": "Backend Engineer",
+    "years": "0",
+    "stack": "Node.js, Express, React",
+    "focus": "job switch",
+    "notes": "Sample data only"
+  },
+  "trace": [],
+  "chunks": [],
+  "plan": {
+    "verdict": { "score": 58, "tier": "BUILDING" },
+    "rewrites": [],
+    "facts": [],
+    "gaps": [],
+    "jobs": [],
+    "interview": [],
+    "roadmap": []
+  }
+}

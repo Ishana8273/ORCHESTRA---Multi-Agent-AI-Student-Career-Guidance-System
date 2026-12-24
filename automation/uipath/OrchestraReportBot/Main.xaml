@@ -1,0 +1,73 @@
+<Activity mc:Ignorable="sap sap2010" x:Class="Main" VisualBasic.Settings="{x:Null}" sap2010:WorkflowViewState.IdRef="Main_1" xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:sap="http://schemas.microsoft.com/netfx/2009/xaml/activities/presentation" xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation" xmlns:scg="clr-namespace:System.Collections.Generic;assembly=System.Private.CoreLib" xmlns:sco="clr-namespace:System.Collections.ObjectModel;assembly=System.Private.CoreLib" xmlns:sd="clr-namespace:System.Data;assembly=System.Data.Common" xmlns:ui="http://schemas.uipath.com/workflow/activities" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <TextExpression.NamespacesForImplementation>
+    <sco:Collection x:TypeArguments="x:String">
+      <x:String>System.Activities</x:String>
+      <x:String>System.Activities.Statements</x:String>
+      <x:String>Microsoft.VisualBasic</x:String>
+      <x:String>System</x:String>
+      <x:String>System.Collections.Generic</x:String>
+      <x:String>System.Data</x:String>
+      <x:String>System.IO</x:String>
+      <x:String>UiPath.Core</x:String>
+      <x:String>UiPath.Core.Activities</x:String>
+      <x:String>UiPath.Excel.Activities</x:String>
+      <x:String>System.ComponentModel</x:String>
+      <x:String>System.Xml.Serialization</x:String>
+    </sco:Collection>
+  </TextExpression.NamespacesForImplementation>
+  <TextExpression.ReferencesForImplementation>
+    <sco:Collection x:TypeArguments="AssemblyReference">
+      <AssemblyReference>Microsoft.VisualBasic</AssemblyReference>
+      <AssemblyReference>System</AssemblyReference>
+      <AssemblyReference>System.Activities</AssemblyReference>
+      <AssemblyReference>System.Data</AssemblyReference><AssemblyReference>System.Net.Http</AssemblyReference><AssemblyReference>Microsoft.VisualBasic.Core</AssemblyReference>
+      <AssemblyReference>System.Data.Common</AssemblyReference>
+      <AssemblyReference>System.Private.CoreLib</AssemblyReference>
+      <AssemblyReference>UiPath.Excel.Activities</AssemblyReference>
+      <AssemblyReference>UiPath.System.Activities</AssemblyReference>
+      <AssemblyReference>UiPath.Workflow</AssemblyReference>
+    </sco:Collection>
+  </TextExpression.ReferencesForImplementation>
+  <Sequence DisplayName="ORCHESTRA career plan reporting">
+    <Sequence.Variables>
+      <Variable x:TypeArguments="sd:DataTable" Name="reportData" />
+      <Variable x:TypeArguments="sd:DataTable" Name="verifiedData" />
+      <Variable x:TypeArguments="x:String" Name="reportPath" />
+    </Sequence.Variables>
+    <TryCatch DisplayName="Export, verify, and log">
+      <TryCatch.Try>
+        <Sequence>
+          <ui:InvokeCode DisplayName="Request and validate ORCHESTRA CSV" Language="VBNet" Code="Dim baseUrl As String = Environment.GetEnvironmentVariable(&quot;ORCHESTRA_BASE_URL&quot;)&#10;If String.IsNullOrWhiteSpace(baseUrl) Then baseUrl = &quot;http://localhost:3000&quot;&#10;Dim endpoint As String = baseUrl.TrimEnd(&quot;/&quot;c) &amp; &quot;/api/automation/export&quot;&#10;Using client As New System.Net.Http.HttpClient()&#10;    client.Timeout = TimeSpan.FromSeconds(20)&#10;    For attempt As Integer = 1 To 3&#10;        Try&#10;            Using body As New System.Net.Http.StringContent(&quot;{}&quot;, System.Text.Encoding.UTF8, &quot;application/json&quot;)&#10;                Using response = client.PostAsync(endpoint, body).GetAwaiter().GetResult()&#10;                    Dim status As Integer = CInt(response.StatusCode)&#10;                    If status = 404 Then&#10;                        Throw New InvalidOperationException(&quot;No export found at &quot; &amp; endpoint &amp; &quot;. Check the app port, saved runs and storage mode.&quot;)&#10;                    End If&#10;                    If status = 429 OrElse status &gt;= 500 Then&#10;                        Throw New System.Net.Http.HttpRequestException(&quot;ORCHESTRA export returned HTTP &quot; &amp; status.ToString())&#10;                    End If&#10;                    If Not response.IsSuccessStatusCode Then&#10;                        Throw New InvalidOperationException(&quot;ORCHESTRA export returned HTTP &quot; &amp; status.ToString())&#10;                    End If&#10;                    If response.Content.Headers.ContentType Is Nothing OrElse response.Content.Headers.ContentType.MediaType &lt;&gt; &quot;text/csv&quot; Then&#10;                        Throw New InvalidOperationException(&quot;Expected a CSV response from ORCHESTRA.&quot;)&#10;                    End If&#10;                    Dim csv As String = response.Content.ReadAsStringAsync().GetAwaiter().GetResult().TrimStart(ChrW(&amp;HFEFF))&#10;                    Using reader As New Microsoft.VisualBasic.FileIO.TextFieldParser(New System.IO.StringReader(csv))&#10;                        reader.SetDelimiters(&quot;,&quot;)&#10;                        reader.HasFieldsEnclosedInQuotes = True&#10;                        reader.TrimWhiteSpace = False&#10;                        Dim headers = reader.ReadFields()&#10;                        If headers Is Nothing OrElse Array.IndexOf(headers, &quot;Run ID&quot;) &lt; 0 OrElse Array.IndexOf(headers, &quot;Candidate&quot;) &lt; 0 OrElse Array.IndexOf(headers, &quot;Target Role&quot;) &lt; 0 Then&#10;                            Throw New InvalidOperationException(&quot;Required ORCHESTRA report columns are missing.&quot;)&#10;                        End If&#10;                        Dim report As New System.Data.DataTable()&#10;                        For Each header As String In headers&#10;                            report.Columns.Add(header, GetType(String))&#10;                        Next&#10;                        While Not reader.EndOfData&#10;                            Dim fields = reader.ReadFields()&#10;                            If fields.Length &lt;&gt; headers.Length OrElse String.IsNullOrWhiteSpace(fields(Array.IndexOf(headers, &quot;Run ID&quot;))) Then&#10;                                Throw New InvalidOperationException(&quot;Invalid ORCHESTRA report row.&quot;)&#10;                            End If&#10;                            report.Rows.Add(fields)&#10;                        End While&#10;                        If report.Rows.Count = 0 Then&#10;                            Throw New InvalidOperationException(&quot;The CSV contains no career plan rows.&quot;)&#10;                        End If&#10;                        reportData = report&#10;                    End Using&#10;                End Using&#10;            End Using&#10;            Exit For&#10;        Catch ex As System.Net.Http.HttpRequestException When attempt &lt; 3&#10;            System.Threading.Thread.Sleep(TimeSpan.FromSeconds(attempt))&#10;        Catch ex As OperationCanceledException When attempt &lt; 3&#10;            System.Threading.Thread.Sleep(TimeSpan.FromSeconds(attempt))&#10;        End Try&#10;    Next&#10;End Using&#10;Dim folder = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), &quot;ORCHESTRA-Reports&quot;)&#10;System.IO.Directory.CreateDirectory(folder)&#10;reportPath = System.IO.Path.Combine(folder, &quot;Career-Plans-&quot; &amp; DateTime.UtcNow.ToString(&quot;yyyyMMdd-HHmmss&quot;) &amp; &quot;-&quot; &amp; Guid.NewGuid().ToString(&quot;N&quot;) &amp; &quot;.xlsx&quot;)">
+            <ui:InvokeCode.Arguments>
+              <OutArgument x:TypeArguments="sd:DataTable" x:Key="reportData">[reportData]</OutArgument>
+              <OutArgument x:TypeArguments="x:String" x:Key="reportPath">[reportPath]</OutArgument>
+            </ui:InvokeCode.Arguments>
+          </ui:InvokeCode>
+          <excel:WriteRange xmlns:excel="clr-namespace:UiPath.Excel.Activities;assembly=UiPath.Excel.Activities" StartingCell="A1" AddHeaders="True" DataTable="[reportData]" DisplayName="Write Excel report" SheetName="Career Plans" WorkbookPath="[reportPath]" />
+          <excel:ReadRange xmlns:excel="clr-namespace:UiPath.Excel.Activities;assembly=UiPath.Excel.Activities" AddHeaders="True" DataTable="[verifiedData]" DisplayName="Read Excel report back" Range="" SheetName="Career Plans" WorkbookPath="[reportPath]" />
+          <If Condition="[verifiedData.Rows.Count &lt;&gt; reportData.Rows.Count OrElse verifiedData.Columns.Count &lt;&gt; reportData.Columns.Count]">
+            <If.Then>
+              <Throw Exception="[New InvalidOperationException(&quot;Excel row or column count did not match the CSV.&quot;)]" />
+            </If.Then>
+          </If>
+          <ui:LogMessage Level="Info" Message="[&quot;Verified &quot; &amp; verifiedData.Rows.Count.ToString() &amp; &quot; career plan(s) in &quot; &amp; reportPath]" />
+        </Sequence>
+      </TryCatch.Try>
+      <TryCatch.Catches>
+        <Catch x:TypeArguments="s:Exception" xmlns:s="clr-namespace:System;assembly=System.Private.CoreLib">
+          <ActivityAction x:TypeArguments="s:Exception">
+            <ActivityAction.Argument><DelegateInArgument x:TypeArguments="s:Exception" Name="failure" /></ActivityAction.Argument>
+            <Sequence>
+              <ui:LogMessage Level="Error" Message="[failure.GetBaseException().Message]" />
+              <Rethrow />
+            </Sequence>
+          </ActivityAction>
+        </Catch>
+      </TryCatch.Catches>
+      <TryCatch.Finally>
+        <ui:LogMessage Level="Info" Message="ORCHESTRA reporting run finished." />
+      </TryCatch.Finally>
+    </TryCatch>
+  </Sequence>
+</Activity>
+

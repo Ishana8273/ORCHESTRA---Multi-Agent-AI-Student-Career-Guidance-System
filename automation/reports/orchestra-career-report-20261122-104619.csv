@@ -1,0 +1,2 @@
+﻿run_id,created_at,candidate_name,current_role,target_role,years_experience,career_focus,declared_stack,verdict_score,verdict_tier,resume_templates,skill_gaps,job_targets,interview_roadmap,quarterly_roadmap
+sample-run-id,2026-11-22T10:00:00.000Z,Demo Candidate,Student,Backend Engineer,0,job switch,"Node.js, Express, React",58,BUILDING,[],[],[],[],[]
